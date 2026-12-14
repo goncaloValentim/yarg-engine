@@ -70,5 +70,13 @@ namespace YARG.Extensibility
         /// <paramref name="difficulty"/>, and its info is returned.
         /// </summary>
         PlayerInfo EnsureKeyboardPlayer(string profileName, Instrument instrument, Difficulty difficulty);
+
+        /// <summary>
+        /// Makes the bot players match <paramref name="bandmates"/>: connects (or creates) one bot per
+        /// bandmate with the given instrument and difficulty, and disconnects bots this method created
+        /// earlier that are not in the list. Human players are untouched. Returns each bandmate's
+        /// index into <see cref="Players"/>, in order.
+        /// </summary>
+        IReadOnlyList<int> SetBandmates(IReadOnlyList<BandmateSetup> bandmates);
     }
 }

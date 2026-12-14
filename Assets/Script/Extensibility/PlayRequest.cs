@@ -40,11 +40,12 @@ namespace YARG.Extensibility
     /// <summary>Instrument and difficulty for one YARG player.</summary>
     public readonly struct PlayerSetup
     {
-        public PlayerSetup(int playerIndex, Instrument instrument, Difficulty difficulty)
+        public PlayerSetup(int playerIndex, Instrument instrument, Difficulty difficulty, float botHitChance = 1f)
         {
             PlayerIndex = playerIndex;
             Instrument = instrument;
             Difficulty = difficulty;
+            BotHitChance = botHitChance;
         }
 
         /// <summary>Index into <see cref="ISessionHost.Players"/>.</summary>
@@ -53,5 +54,11 @@ namespace YARG.Extensibility
         public Instrument Instrument { get; }
 
         public Difficulty Difficulty { get; }
+
+        /// <summary>
+        /// For bot players only: chance (0..1) of hitting each note. 1 is a perfect bot. Supported on
+        /// five-fret guitar and bass, four- and five-lane drums and five-lane keys.
+        /// </summary>
+        public float BotHitChance { get; }
     }
 }

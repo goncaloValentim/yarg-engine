@@ -52,6 +52,29 @@ namespace YARG.Integration.FrontEnd
             _calibrationClosed = onClosed ?? (() => { });
         }
 
+        /// <summary>
+        /// Called by gameplay right after a player's engine is created: applies the front end's bot hit
+        /// chance for that player, if any.
+        /// </summary>
+        public static void ApplyBotSkill(YargPlayer player, YARG.Core.Engine.BaseEngine engine)
+        {
+            if (_request is null || player is null || engine is null || !player.Profile.IsBot)
+            {
+                return;
+            }
+
+            int index = PlayerContainer.Players.ToList().IndexOf(player);
+            foreach (var setup in _request.Players)
+            {
+                if (setup.PlayerIndex == index)
+                {
+                    engine.BotHitChance = setup.BotHitChance;
+                    engine.BotSeed = unchecked(player.Profile.Name.GetHashCode() * 31 + _request.Song.Hash.GetHashCode());
+                    return;
+                }
+            }
+        }
+
         /// <summary>Called by <see cref="GameManager"/> when playback starts.</summary>
         public static void NotifySongStarted(GameManager gameManager)
         {

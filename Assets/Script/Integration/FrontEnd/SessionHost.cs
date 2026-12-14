@@ -214,6 +214,69 @@ namespace YARG.Integration.FrontEnd
             return Players[0];
         }
 
+        /// <summary>Bot profiles created by <see cref="SetBandmates"/> start with this.</summary>
+        private const string BandmatePrefix = "Band: ";
+
+        public IReadOnlyList<int> SetBandmates(IReadOnlyList<BandmateSetup> bandmates)
+        {
+            if (bandmates is null)
+            {
+                throw new ArgumentNullException(nameof(bandmates));
+            }
+
+            EnsureIdle();
+
+            var wanted = bandmates.Select(b => BandmatePrefix + b.Name).ToList();
+
+            // Drop bandmate bots (and their profiles) that are no longer in the band
+            foreach (var profile in PlayerContainer.Profiles
+                .Where(p => p.IsBot && p.Name.StartsWith(BandmatePrefix) && !wanted.Contains(p.Name)).ToList())
+            {
+                var player = PlayerContainer.GetPlayerFromProfile(profile);
+                if (player != null)
+                {
+                    PlayerContainer.DisposePlayer(player);
+                }
+
+                PlayerContainer.RemoveProfile(profile);
+            }
+
+            var indexes = new List<int>(bandmates.Count);
+            for (int i = 0; i < bandmates.Count; i++)
+            {
+                var setup = bandmates[i];
+                var profile = PlayerContainer.Profiles.FirstOrDefault(p => p.IsBot && p.Name == wanted[i]);
+                if (profile == null)
+                {
+                    profile = new YargProfile
+                    {
+                        Name = wanted[i],
+                        IsBot = true,
+                        NoteSpeed = 5,
+                        HighwayLength = 1,
+                        GameMode = setup.Instrument.ToNativeGameMode(),
+                    };
+                    PlayerContainer.AddProfile(profile);
+                }
+
+                profile.GameMode = setup.Instrument.ToNativeGameMode();
+                profile.CurrentInstrument = setup.Instrument;
+                profile.CurrentDifficulty = setup.Difficulty;
+
+                var player = PlayerContainer.GetPlayerFromProfile(profile)
+                    ?? PlayerContainer.CreatePlayerFromProfile(profile, false);
+                if (player == null)
+                {
+                    throw new InvalidOperationException($"Could not connect bandmate '{setup.Name}'.");
+                }
+
+                indexes.Add(PlayerContainer.GetPlayerIndex(player));
+            }
+
+            PlayerContainer.SaveProfiles();
+            return indexes;
+        }
+
         private static void EnsureIdle()
         {
             if (FrontEndSession.IsSongActive)
