@@ -16,6 +16,7 @@ Upstream base: `YARC-Official/YARG` branch `dev`, commit `0143e93` (14 Dec 2026)
 | --- | --- |
 | 2026-12-14 | YARG's game scripts (`Assets/Script`) compile into their own assembly, `YARG.Game`, instead of `Assembly-CSharp`. Third-party plugin scripts they depend on (`Assets/Plugins/Scripts`, DOTween modules, Discord Game SDK, Haukcode.sACN) got assembly definitions so `YARG.Game` can reference them. No code was changed. |
 | 2026-12-14 | New `YARG.Extensibility` assembly (`Assets/Script/Extensibility`): a small hook API that lets an external front end start songs, open calibration, apply live tempo changes and receive results. YARG's side lives in `Assets/Script/Integration/FrontEnd`, plus four small hook calls in `GlobalVariables.cs`, `GameManager.cs` and `GameManager.Loading.cs`. Without a registered front end YARG behaves exactly as upstream. |
+| 2026-12-14 | Compile fixes for the `YARG.Game` split, found in Unity 6000.3.5f2: sqlite-net (MIT) is vendored as source in `Assets/Plugins/Scripts/sqlite-net` instead of coming from NuGet, because NuGet's source files land in `Assembly-CSharp`, which `YARG.Game` cannot reference; `YARG.Game` references `UniTask.Linq`; `ThreadPoolKiller` uses `UnityEditor.Menu` explicitly. |
 
 ## Extensibility API
 

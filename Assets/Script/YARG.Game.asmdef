@@ -24,6 +24,7 @@
         "Cinemachine",
         "UniTask",
         "UniTask.Addressables",
+        "UniTask.Linq",
         "PlasticBand",
         "Minis",
         "SimpleFileBrowser.Runtime",

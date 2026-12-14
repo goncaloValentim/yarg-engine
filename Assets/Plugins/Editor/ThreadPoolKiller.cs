@@ -28,7 +28,7 @@ namespace YARG.Editor
         static ThreadPoolKiller()
         {
             EditorApplication.playModeStateChanged += PlayModeStateChanged;
-            Menu.SetChecked(FORCE_KILL_ON_EXIT, ThreadPoolKillerState.instance.Enabled);
+            UnityEditor.Menu.SetChecked(FORCE_KILL_ON_EXIT, ThreadPoolKillerState.instance.Enabled);
         }
 
         [MenuItem(FORCE_KILL, false, 100)]
@@ -41,7 +41,7 @@ namespace YARG.Editor
         [MenuItem(FORCE_KILL_ON_EXIT, false, 100)]
         private static void SetEnabled()
         {
-            Menu.SetChecked(FORCE_KILL_ON_EXIT, ThreadPoolKillerState.instance.Toggle());
+            UnityEditor.Menu.SetChecked(FORCE_KILL_ON_EXIT, ThreadPoolKillerState.instance.Toggle());
         }
 
         private static void PlayModeStateChanged(PlayModeStateChange newState)
