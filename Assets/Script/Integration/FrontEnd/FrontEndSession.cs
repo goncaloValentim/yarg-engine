@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using YARG.Core.Logging;
+using YARG.Extensibility;
+using YARG.Gameplay;
+using YARG.Player;
+
+namespace YARG.Integration.FrontEnd
+{
+    /// <summary>
+    /// Tracks the song or calibration session that an external front end started through
+    /// <see cref="ISessionHost"/>, and routes YARG's end-of-song and back-to-menu transitions
+    /// back to that front end instead of YARG's own menus.
+    /// </summary>
+    /// <remarks>
+    /// YARG code calls into this class from three places only: <see cref="NotifySongStarted"/>
+    /// (gameplay started), <see cref="TryEndSong"/> (song finished, before the score screen) and
+    /// <see cref="TryReturnToFrontEnd"/> (any request to go back to the main menu). When no front
+    /// end started the session, every call is a no-op and YARG behaves exactly as upstream.
+    /// </remarks>
+    public static class FrontEndSession
+    {
+        private static PlayRequest     _request;
+        private static SongSessionInfo _session;
+        private static GameManager     _gameManager;
+        private static Action          _calibrationClosed;
+
+        /// <summary>True from <see cref="ISessionHost.PlaySong"/> until the song ends, is quit or fails.</summary>
+        public static bool IsSongActive => _request is not null;
+
+        /// <summary>True while calibration opened by a front end is showing.</summary>
+        public static bool IsCalibrationActive => _calibrationClosed is not null;
+
+        /// <summary>The starting speed of the session's song; drift multipliers are relative to it.</summary>
+        internal static float BaseSongSpeed { get; private set; } = 1f;
+
+        /// <summary>The gameplay manager of the session's song, once it has started.</summary>
+        internal static GameManager ActiveGameManager =>
+            _request is not null && _gameManager != null ? _gameManager : null;
+
+        internal static void BeginSong(PlayRequest request, float baseSongSpeed)
+        {
+            _request = request;
+            BaseSongSpeed = baseSongSpeed;
+            _session = null;
+            _gameManager = null;
+        }
+
+        internal static void BeginCalibration(Action onClosed)
+        {
+            _calibrationClosed = onClosed ?? (() => { });
+        }
+
+        /// <summary>Called by <see cref="GameManager"/> when playback starts.</summary>
+        public static void NotifySongStarted(GameManager gameManager)
+        {
+            if (_request is null)
+            {
+                return;
+            }
+
+            _gameManager = gameManager;
+            _session = new SongSessionInfo(_request, gameManager.SongLength);
+
+            var session = _session;
+            CallFrontEnd(frontEnd => frontEnd.OnSongStarted(session));
+        }
+
+        /// <summary>
+        /// Called by <see cref="GameManager"/> when the song has played to the end and scores are
+        /// recorded. Returns true when a front end owns the session; YARG then skips its score screen.
+        /// </summary>
+        public static bool TryEndSong(GameManager gameManager, int bandScore, int bandStars)
+        {
+            if (_request is null)
+            {
+                return false;
+            }
+
+            var session = _session ?? new SongSessionInfo(_request, gameManager.SongLength);
+            var results = new SongResults(session, bandScore, bandStars, gameManager.SongSpeed,
+                BuildPlayerResults(gameManager));
+
+            // Stop gameplay updates so the end of the song isn't processed again while the scene unloads
+            gameManager.enabled = false;
+
+            EndSession();
+            GlobalVariables.Instance.UnloadCurrentScene(
+                () => CallFrontEnd(frontEnd => frontEnd.OnSongEnded(results)));
+            return true;
+        }
+
+        /// <summary>
+        /// Called by <see cref="GlobalVariables.LoadScene"/> before it loads YARG's main menu.
+        /// Returns true when a front end owns the scene being left; the front end then gets
+        /// control back and the menu is not loaded.
+        /// </summary>
+        public static bool TryReturnToFrontEnd(SceneIndex currentScene)
+        {
+            if (_request is not null && currentScene == SceneIndex.Gameplay)
+            {
+                var request = _request;
+                var session = _session;
+
+                EndSession();
+                GlobalVariables.Instance.UnloadCurrentScene(() =>
+                {
+                    if (session is not null)
+                    {
+                        // Playback had started: the player quit from the pause or fail menu
+                        CallFrontEnd(frontEnd => frontEnd.OnSongQuit(session));
+                    }
+                    else
+                    {
+                        // Gameplay bailed out while loading (YARG shows a toast with the details)
+                        CallFrontEnd(frontEnd => frontEnd.OnSongFailedToStart(request,
+                            "The song could not be loaded. See the YARG log for details."));
+                    }
+                });
+                return true;
+            }
+
+            if (_calibrationClosed is not null && currentScene == SceneIndex.Calibration)
+            {
+                var onClosed = _calibrationClosed;
+                _calibrationClosed = null;
+
+                GlobalVariables.Instance.UnloadCurrentScene(() => Invoke(onClosed));
+                return true;
+            }
+
+            return false;
+        }
+
+        private static void EndSession()
+        {
+            _request = null;
+            _session = null;
+            _gameManager = null;
+            GlobalVariables.State = PersistentState.Default;
+        }
+
+        private static IReadOnlyList<PlayerResult> BuildPlayerResults(GameManager gameManager)
+        {
+            var yargPlayers = PlayerContainer.Players;
+            return gameManager.Players
+                .Where(player => !player.Player.IsReplay)
+                .Select(player =>
+                {
+                    var profile = player.Player.Profile;
+                    int index = -1;
+                    for (int i = 0; i < yargPlayers.Count; i++)
+                    {
+                        if (ReferenceEquals(yargPlayers[i], player.Player))
+                        {
+                            index = i;
+                            break;
+                        }
+                    }
+
+                    return new PlayerResult(index, profile.Name, profile.IsBot, profile.CurrentInstrument,
+                        profile.CurrentDifficulty, player.BaseStats, player.BaseStats.GetAverageOffset());
+                })
+                .ToArray();
+        }
+
+        private static void CallFrontEnd(Action<ICareerFrontEnd> call)
+        {
+            var frontEnd = Hooks.FrontEnd;
+            if (frontEnd is null)
+            {
+                YargLogger.LogWarning("A front-end session ended but no front end is registered.");
+                return;
+            }
+
+            try
+            {
+                call(frontEnd);
+            }
+            catch (Exception e)
+            {
+                YargLogger.LogException(e, "Front end threw an exception");
+            }
+        }
+
+        private static void Invoke(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                YargLogger.LogException(e, "Front end threw an exception");
+            }
+        }
+    }
+}

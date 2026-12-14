@@ -4,6 +4,7 @@
     "references": [
         "YARG.Core.Package",
         "YARG.Plugins",
+        "YARG.Extensibility",
         "DOTween.Modules",
         "Discord.GameSDK",
         "Haukcode.sACN",

@@ -19,6 +19,7 @@ using YARG.Menu.Settings;
 using YARG.Playback;
 using YARG.Player;
 using YARG.Scores;
+using YARG.Integration.FrontEnd;
 using YARG.Settings;
 using YARG.Settings.Types;
 using YARG.Song;
@@ -309,6 +310,7 @@ namespace YARG.Gameplay
             enabled = true;
             IsSongStarted = true;
             _songStarted?.Invoke();
+            FrontEndSession.NotifySongStarted(this);
         }
 
         private void ApplySampleNormalization()

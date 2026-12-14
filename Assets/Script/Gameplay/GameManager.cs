@@ -20,6 +20,7 @@ using YARG.Gameplay.Player;
 using YARG.Gameplay.Visuals;
 using YARG.Input;
 using YARG.Integration;
+using YARG.Integration.FrontEnd;
 using YARG.Localization;
 using YARG.Menu.Navigation;
 using YARG.Menu.Persistent;
@@ -730,6 +731,12 @@ namespace YARG.Gameplay
             };
 
             RecordScores(replayInfo);
+
+            // A front end (see YARG.Extensibility) that started this song shows its own results
+            if (FrontEndSession.TryEndSong(this, BandScore, (int) BandStars))
+            {
+                return true;
+            }
 
             // Go to the score screen
             GlobalVariables.Instance.LoadScene(SceneIndex.Score);
