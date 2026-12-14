@@ -91,6 +91,28 @@ namespace YARG.Integration.FrontEnd
             return _songLengthCap;
         }
 
+        /// <summary>Called by the navigator for every menu input.</summary>
+        public static void NotifyMenuInput(YARG.Core.Input.MenuAction action, bool repeat)
+        {
+            var input = action switch
+            {
+                YARG.Core.Input.MenuAction.Green  => MenuInput.Green,
+                YARG.Core.Input.MenuAction.Red    => MenuInput.Red,
+                YARG.Core.Input.MenuAction.Yellow => MenuInput.Yellow,
+                YARG.Core.Input.MenuAction.Blue   => MenuInput.Blue,
+                YARG.Core.Input.MenuAction.Orange => MenuInput.Orange,
+                YARG.Core.Input.MenuAction.Up     => MenuInput.Up,
+                YARG.Core.Input.MenuAction.Down   => MenuInput.Down,
+                YARG.Core.Input.MenuAction.Left   => MenuInput.Left,
+                YARG.Core.Input.MenuAction.Right  => MenuInput.Right,
+                YARG.Core.Input.MenuAction.Start  => MenuInput.Start,
+                YARG.Core.Input.MenuAction.Select => MenuInput.Select,
+                _                                 => MenuInput.Other,
+            };
+
+            SessionHost.RaiseMenuInput(input, repeat);
+        }
+
         /// <summary>Called by <see cref="GameManager"/> when playback starts.</summary>
         public static void NotifySongStarted(GameManager gameManager)
         {

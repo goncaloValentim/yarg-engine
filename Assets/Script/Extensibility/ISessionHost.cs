@@ -66,7 +66,8 @@ namespace YARG.Extensibility
         /// <summary>
         /// Makes sure there is a player to play with: if no player is set up, connects (or creates) a
         /// profile named <paramref name="profileName"/> using the computer keyboard and YARG's default
-        /// keyboard bindings. Either way, player 0 is set to <paramref name="instrument"/> and
+        /// keyboard bindings. Any connected five-fret guitar controller is added to that player too (now and
+        /// whenever one is plugged in later), with YARG's default bindings for it. Either way, player 0 is set to <paramref name="instrument"/> and
         /// <paramref name="difficulty"/>, and its info is returned.
         /// </summary>
         PlayerInfo EnsureKeyboardPlayer(string profileName, Instrument instrument, Difficulty difficulty);
@@ -78,5 +79,11 @@ namespace YARG.Extensibility
         /// index into <see cref="Players"/>, in order.
         /// </summary>
         IReadOnlyList<int> SetBandmates(IReadOnlyList<BandmateSetup> bandmates);
+
+        /// <summary>
+        /// Raised for every menu input YARG receives (strum up/down, frets, start...), with true when it is a
+        /// held-button repeat. Lets a front end drive its own menus with any controller YARG supports.
+        /// </summary>
+        event System.Action<MenuInput, bool> MenuInput;
     }
 }

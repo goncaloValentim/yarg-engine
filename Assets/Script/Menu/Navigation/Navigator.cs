@@ -436,6 +436,9 @@ namespace YARG.Menu.Navigation
                 return;
             }
 
+            // A front end (see YARG.Extensibility) may drive its own menus
+            YARG.Integration.FrontEnd.FrontEndSession.NotifyMenuInput(ctx.Action, ctx.IsRepeat);
+
             // Capture the scheme this event belongs to before notifying subscribers
             var target = _schemeStack.Count > 0 ? _schemeStack.Peek() : null;
 

@@ -205,6 +205,14 @@ namespace YARG.Integration.FrontEnd
                 }
             }
 
+            _careerPlayer = PlayerContainer.Players.FirstOrDefault(p => !p.Profile.IsBot) ?? PlayerContainer.Players[0];
+            AttachGuitars();
+            if (!_watchingDevices)
+            {
+                _watchingDevices = true;
+                InputSystem.onDeviceChange += OnDeviceChange;
+            }
+
             var first = PlayerContainer.Players[0];
             first.Profile.GameMode = instrument.ToNativeGameMode();
             first.Profile.CurrentInstrument = instrument;
@@ -275,6 +283,62 @@ namespace YARG.Integration.FrontEnd
 
             PlayerContainer.SaveProfiles();
             return indexes;
+        }
+
+        public event Action<MenuInput, bool> MenuInput;
+
+        private static SessionHost Instance => Hooks.Host as SessionHost;
+
+        internal static void RaiseMenuInput(MenuInput input, bool repeat)
+        {
+            var handlers = Instance?.MenuInput;
+            if (handlers == null)
+            {
+                return;
+            }
+
+            try
+            {
+                handlers(input, repeat);
+            }
+            catch (Exception e)
+            {
+                YargLogger.LogException(e, "Front end threw an exception");
+            }
+        }
+
+        private YargPlayer _careerPlayer;
+        private bool _watchingDevices;
+
+        /// <summary>Adds every connected, free five-fret guitar to the front end's player.</summary>
+        private void AttachGuitars()
+        {
+            if (_careerPlayer == null || !PlayerContainer.Players.Contains(_careerPlayer))
+            {
+                return;
+            }
+
+            foreach (var device in InputSystem.devices.OfType<PlasticBand.Devices.FiveFretGuitar>())
+            {
+                if (_careerPlayer.DeviceInfo.ContainsController(device) || PlayerContainer.IsControllerTaken(device))
+                {
+                    continue;
+                }
+
+                _careerPlayer.DisableInputs();
+                _careerPlayer.DeviceInfo.AddController(device);
+                _careerPlayer.EnableInputs();
+                YargLogger.LogFormatInfo("Front end player picked up guitar {0}", device.displayName);
+            }
+        }
+
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (change is InputDeviceChange.Added or InputDeviceChange.Reconnected &&
+                device is PlasticBand.Devices.FiveFretGuitar)
+            {
+                AttachGuitars();
+            }
         }
 
         private static void EnsureIdle()
