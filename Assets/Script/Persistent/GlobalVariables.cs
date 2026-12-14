@@ -108,6 +108,12 @@ namespace YARG
             SettingsManager.LoadSettings();
             InputManager.Initialize();
 
+            // A front end that replaces YARG's main menu (see YARG.Extensibility) is shown instead
+            if (FrontEndSession.TryShowFrontEndMainMenu())
+            {
+                return;
+            }
+
             LoadScene(SceneIndex.Menu);
         }
 

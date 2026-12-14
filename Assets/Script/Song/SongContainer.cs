@@ -187,6 +187,36 @@ namespace YARG.Song
         public static async UniTask RunRefresh(bool quick, LoadingContext? context = null)
 #nullable disable
         {
+            // Never run two scans at once (a front end can request one while the startup scan runs)
+            while (_refreshesRunning > 0)
+            {
+                await UniTask.NextFrame();
+            }
+
+            _refreshesRunning++;
+            try
+            {
+                await RunRefreshInternal(quick, context);
+                HasScanned = true;
+            }
+            finally
+            {
+                _refreshesRunning--;
+            }
+        }
+
+        private static int _refreshesRunning;
+
+        /// <summary>True once the first scan has finished.</summary>
+        public static bool HasScanned { get; private set; }
+
+        /// <summary>True while a scan is running or waiting to run.</summary>
+        public static bool IsRefreshing => _refreshesRunning > 0;
+
+#nullable enable
+        private static async UniTask RunRefreshInternal(bool quick, LoadingContext? context)
+#nullable disable
+        {
             var directories = new List<string>(SettingsManager.Settings.SongFolders);
             string setlistPath = PathHelper.SetlistPath;
             if (!string.IsNullOrEmpty(setlistPath) && !directories.Contains(setlistPath))

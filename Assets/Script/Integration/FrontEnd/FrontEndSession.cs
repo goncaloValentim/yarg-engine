@@ -130,7 +130,29 @@ namespace YARG.Integration.FrontEnd
                 return true;
             }
 
+            // A front end that owns the main menu replaces YARG's menu everywhere
+            if (Hooks.FrontEnd is ICareerMainMenu mainMenu)
+            {
+                GlobalVariables.Instance.UnloadCurrentScene(() => Invoke(mainMenu.ShowMainMenu));
+                return true;
+            }
+
             return false;
+        }
+
+        /// <summary>
+        /// Called by <see cref="GlobalVariables"/> at startup instead of loading YARG's menu. Returns
+        /// true when a registered front end owns the main menu and was shown.
+        /// </summary>
+        public static bool TryShowFrontEndMainMenu()
+        {
+            if (Hooks.FrontEnd is not ICareerMainMenu mainMenu)
+            {
+                return false;
+            }
+
+            Invoke(mainMenu.ShowMainMenu);
+            return true;
         }
 
         private static void EndSession()

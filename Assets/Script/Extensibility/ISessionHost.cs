@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using YARG.Core;
 
 namespace YARG.Extensibility
 {
@@ -47,5 +48,27 @@ namespace YARG.Extensibility
         /// was loaded.
         /// </summary>
         void UnloadYargScene(Action onUnloaded);
+
+        /// <summary>
+        /// Opens YARG's settings menu on top of whatever is showing. Settings are saved by YARG when
+        /// the menu closes; <paramref name="onClosed"/> runs after that.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">A song or calibration is active.</exception>
+        void OpenSettings(Action onClosed);
+
+        /// <summary>
+        /// Adds <paramref name="path"/> to YARG's song folders if it is not there yet, saves the settings
+        /// and rescans the library. Does nothing if the folder is already configured.
+        /// </summary>
+        /// <exception cref="System.IO.DirectoryNotFoundException">The folder does not exist.</exception>
+        void EnsureSongFolder(string path);
+
+        /// <summary>
+        /// Makes sure there is a player to play with: if no player is set up, connects (or creates) a
+        /// profile named <paramref name="profileName"/> using the computer keyboard and YARG's default
+        /// keyboard bindings. Either way, player 0 is set to <paramref name="instrument"/> and
+        /// <paramref name="difficulty"/>, and its info is returned.
+        /// </summary>
+        PlayerInfo EnsureKeyboardPlayer(string profileName, Instrument instrument, Difficulty difficulty);
     }
 }

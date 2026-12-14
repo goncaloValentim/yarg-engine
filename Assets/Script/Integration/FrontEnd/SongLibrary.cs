@@ -11,5 +11,7 @@ namespace YARG.Integration.FrontEnd
         public IReadOnlyList<SongEntry> Songs => SongContainer.Songs ?? System.Array.Empty<SongEntry>();
 
         public int Revision => SongContainer.LibraryRevision;
+
+        public bool IsReady => SongContainer.HasScanned && !SongContainer.IsRefreshing;
     }
 }

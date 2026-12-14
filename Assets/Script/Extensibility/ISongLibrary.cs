@@ -16,5 +16,8 @@ namespace YARG.Extensibility
         /// whether cached setlists need rebuilding.
         /// </summary>
         int Revision { get; }
+
+        /// <summary>False until YARG's first scan has finished, and while a rescan is running.</summary>
+        bool IsReady { get; }
     }
 }

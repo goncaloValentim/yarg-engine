@@ -17,7 +17,7 @@ namespace YARG.Extensibility
         /// Version of this API. Bumped on every breaking change, so a front end can refuse to run
         /// against an engine it was not built for.
         /// </summary>
-        public const int ApiVersion = 1;
+        public const int ApiVersion = 2;
 
         /// <summary>The engine side, implemented by YARG.</summary>
         public static ISessionHost Host { get; internal set; }

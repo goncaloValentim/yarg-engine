@@ -976,7 +976,11 @@ namespace YARG.Menu.Settings
             }
 
             // The settings menu overlays the current menu, so avoid toggling an already-active menu.
-            MenuManager.Instance.ReactivateCurrentMenu(false);
+            // A front end can open settings with no YARG menu loaded (see YARG.Extensibility)
+            if (MenuManager.Instance != null)
+            {
+                MenuManager.Instance.ReactivateCurrentMenu(false);
+            }
         }
 
         private void OnApplicationQuit()

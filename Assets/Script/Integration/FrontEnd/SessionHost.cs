@@ -1,8 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using YARG.Core;
+using YARG.Core.Game;
+using YARG.Core.Logging;
 using YARG.Extensibility;
+using YARG.Menu.Settings;
 using YARG.Player;
+using YARG.Settings;
+using YARG.Song;
 
 namespace YARG.Integration.FrontEnd
 {
@@ -99,6 +109,109 @@ namespace YARG.Integration.FrontEnd
             EnsureIdle();
 
             GlobalVariables.Instance.UnloadCurrentScene(onUnloaded);
+        }
+
+        public void OpenSettings(Action onClosed)
+        {
+            EnsureIdle();
+
+            var menu = SettingsMenu.Instance;
+            if (menu == null)
+            {
+                throw new InvalidOperationException("YARG's settings menu is not loaded.");
+            }
+
+            void OnOpenStateChanged(bool open)
+            {
+                if (open)
+                {
+                    return;
+                }
+
+                SettingsMenu.OpenStateChanged -= OnOpenStateChanged;
+                try
+                {
+                    onClosed?.Invoke();
+                }
+                catch (Exception e)
+                {
+                    YargLogger.LogException(e, "Front end threw an exception");
+                }
+            }
+
+            SettingsMenu.OpenStateChanged += OnOpenStateChanged;
+            menu.gameObject.SetActive(true);
+        }
+
+        public void EnsureSongFolder(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                throw new ArgumentException("No folder given.", nameof(path));
+            }
+
+            string fullPath = Path.GetFullPath(path);
+            if (!Directory.Exists(fullPath))
+            {
+                throw new DirectoryNotFoundException($"Song folder '{fullPath}' does not exist.");
+            }
+
+            var folders = SettingsManager.Settings.SongFolders;
+            if (folders.Any(f => !string.IsNullOrWhiteSpace(f) &&
+                    string.Equals(Path.GetFullPath(f).TrimEnd(Path.DirectorySeparatorChar),
+                        fullPath.TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal)))
+            {
+                return;
+            }
+
+            folders.Add(fullPath);
+            SettingsManager.SaveSettings();
+            YargLogger.LogFormatInfo("Front end added song folder {0}, rescanning", fullPath);
+
+            // Full scan so the new folder is read (quick scans only read the cache)
+            SongContainer.RunRefresh(false).Forget();
+        }
+
+        public PlayerInfo EnsureKeyboardPlayer(string profileName, Instrument instrument, Difficulty difficulty)
+        {
+            if (PlayerContainer.Players.Count == 0)
+            {
+                var profile = PlayerContainer.Profiles.FirstOrDefault(p => !p.IsBot && p.Name == profileName);
+                if (profile == null)
+                {
+                    profile = new YargProfile
+                    {
+                        Name = PlayerContainer.GetUniqueProfileName(profileName),
+                        NoteSpeed = 5,
+                        HighwayLength = 1,
+                        GameMode = instrument.ToNativeGameMode(),
+                    };
+                    PlayerContainer.AddProfile(profile);
+                }
+
+                var player = PlayerContainer.CreatePlayerFromProfile(profile, true);
+                if (player == null)
+                {
+                    throw new InvalidOperationException($"Could not connect profile '{profile.Name}'.");
+                }
+
+                var keyboard = Keyboard.current;
+                if (keyboard != null && !player.DeviceInfo.ContainsController(keyboard) &&
+                    !PlayerContainer.IsControllerTaken(keyboard))
+                {
+                    player.DisableInputs();
+                    player.DeviceInfo.AddController(keyboard);
+                    player.EnableInputs();
+                }
+            }
+
+            var first = PlayerContainer.Players[0];
+            first.Profile.GameMode = instrument.ToNativeGameMode();
+            first.Profile.CurrentInstrument = instrument;
+            first.Profile.CurrentDifficulty = difficulty;
+            PlayerContainer.SaveProfiles();
+
+            return Players[0];
         }
 
         private static void EnsureIdle()
