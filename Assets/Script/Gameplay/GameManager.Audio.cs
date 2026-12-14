@@ -120,6 +120,9 @@ namespace YARG.Gameplay
                 StarPowerActivations = 0;
         }
 
+        /// <summary>True when the loaded song has a separate audio stem for <paramref name="stem"/>.</summary>
+        public bool HasStem(SongStem stem) => _stemStates.ContainsKey(stem);
+
         public void ChangeStemMuteState(SongStem stem, bool muted, float duration = 0.0f)
         {
             var setting = SettingsManager.Settings.MuteOnMiss.Value;

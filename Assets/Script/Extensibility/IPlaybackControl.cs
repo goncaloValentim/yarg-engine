@@ -1,3 +1,4 @@
+using YARG.Core.Audio;
 namespace YARG.Extensibility
 {
     /// <summary>
@@ -22,5 +23,17 @@ namespace YARG.Extensibility
         /// (for example 0.98 to 1.02). All stems and the highway stay in sync.
         /// </summary>
         void SetSpeedMultiplier(float multiplier);
+
+        /// <summary>
+        /// Silences (or restores) one audio stem of the song, e.g. a guitar amp cutting out. Returns false
+        /// when the song has no separate stem for it. Everything is restored when the song ends.
+        /// </summary>
+        bool SetStemMuted(SongStem stem, bool muted);
+
+        /// <summary>
+        /// Ignores (or restores) a player's controller input, e.g. while they swap a broken string. Notes
+        /// that pass meanwhile are missed. Inputs are always restored when the song ends.
+        /// </summary>
+        void SetInputLocked(int playerIndex, bool locked);
     }
 }

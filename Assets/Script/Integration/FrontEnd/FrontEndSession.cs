@@ -196,6 +196,7 @@ namespace YARG.Integration.FrontEnd
 
         private static void EndSession()
         {
+            PlaybackControl.RestoreAll();
             _request = null;
             _session = null;
             _gameManager = null;
