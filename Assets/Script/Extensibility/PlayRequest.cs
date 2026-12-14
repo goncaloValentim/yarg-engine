@@ -35,6 +35,12 @@ namespace YARG.Extensibility
         /// YARG never reads it; it is handed back in <see cref="SongSessionInfo"/>.
         /// </summary>
         public object UserData { get; set; }
+
+        /// <summary>
+        /// For testing: when above 0, the song ends after this many seconds and results only count the
+        /// notes reached by then.
+        /// </summary>
+        public float MaxSongSeconds { get; set; }
     }
 
     /// <summary>Instrument and difficulty for one YARG player.</summary>

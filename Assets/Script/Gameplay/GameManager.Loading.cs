@@ -427,6 +427,9 @@ namespace YARG.Gameplay
                 SongLength = endTime;
             }
 
+            // A front end can cut songs short for testing (see YARG.Extensibility)
+            SongLength = FrontEndSession.CapSongLength(SongLength);
+
             // Get the first and last note times for the chart
             FirstNoteTime = Chart.GetFirstNoteStartTime();
             LastNoteTime = Chart.GetLastNoteEndTime();

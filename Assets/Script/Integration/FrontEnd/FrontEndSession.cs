@@ -4,6 +4,7 @@ using System.Linq;
 using YARG.Core.Logging;
 using YARG.Extensibility;
 using YARG.Gameplay;
+using YARG.Gameplay.Player;
 using YARG.Player;
 
 namespace YARG.Integration.FrontEnd
@@ -73,6 +74,21 @@ namespace YARG.Integration.FrontEnd
                     return;
                 }
             }
+        }
+
+        private static double _songLengthCap = -1;
+
+        /// <summary>Called by gameplay loading: shortens the song if the front end asked for it.</summary>
+        public static double CapSongLength(double songLength)
+        {
+            _songLengthCap = -1;
+            if (_request is null || _request.MaxSongSeconds <= 0f || songLength <= _request.MaxSongSeconds)
+            {
+                return songLength;
+            }
+
+            _songLengthCap = _request.MaxSongSeconds;
+            return _songLengthCap;
         }
 
         /// <summary>Called by <see cref="GameManager"/> when playback starts.</summary>
@@ -204,8 +220,13 @@ namespace YARG.Integration.FrontEnd
                         }
                     }
 
+                    int notesReached = _songLengthCap > 0 && player is TrackPlayer track
+                        ? Math.Max(track.CountNotesUpTo(_songLengthCap), player.BaseStats.NotesHit)
+                        : -1;
+
                     return new PlayerResult(index, profile.Name, profile.IsBot, profile.CurrentInstrument,
-                        profile.CurrentDifficulty, player.BaseStats, player.BaseStats.GetAverageOffset());
+                        profile.CurrentDifficulty, player.BaseStats, player.BaseStats.GetAverageOffset(),
+                        notesReached);
                 })
                 .ToArray();
         }

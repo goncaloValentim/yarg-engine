@@ -34,8 +34,9 @@ namespace YARG.Extensibility
     public sealed class PlayerResult
     {
         public PlayerResult(int playerIndex, string name, bool isBot, Instrument instrument,
-            Difficulty difficulty, BaseStats stats, double averageOffset)
+            Difficulty difficulty, BaseStats stats, double averageOffset, int notesReached = -1)
         {
+            _notesReached = notesReached;
             PlayerIndex = playerIndex;
             Name = name;
             IsBot = isBot;
@@ -65,7 +66,13 @@ namespace YARG.Extensibility
 
         public int NotesHit => Stats.NotesHit;
 
-        public int TotalNotes => Stats.TotalNotes;
+        private readonly int _notesReached;
+
+        /// <summary>
+        /// Notes in the part of the song that was played: all of them normally, fewer when the song was
+        /// cut short with <see cref="PlayRequest.MaxSongSeconds"/>.
+        /// </summary>
+        public int TotalNotes => _notesReached >= 0 ? _notesReached : Stats.TotalNotes;
 
         public int MaxCombo => Stats.MaxCombo;
 

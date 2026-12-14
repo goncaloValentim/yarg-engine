@@ -26,6 +26,9 @@ namespace YARG.Gameplay.Player
 {
     public abstract class TrackPlayer : BasePlayer
     {
+        /// <summary>Notes (counted like TotalNotes) at or before <paramref name="time"/>.</summary>
+        public abstract int CountNotesUpTo(double time);
+
         // Fading in shaders relies on this value so
         // if ever changing need to keep in sync
         public const float STRIKE_LINE_POS       = -2f;
@@ -341,6 +344,9 @@ namespace YARG.Gameplay.Player
         public override BaseEngine BaseEngine => Engine;
 
         protected List<TNote> Notes { get; set; }
+
+        public override int CountNotesUpTo(double time) =>
+            Notes.Where(n => !n.IsBigRockEnding && n.Time <= time).Sum(n => Engine.GetNumberOfNotes(n));
 
         protected int NoteIndex { get; private set; }
 
