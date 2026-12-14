@@ -10,6 +10,7 @@ using YARG.Helpers;
 using YARG.Input;
 using YARG.Input.Bindings;
 using YARG.Integration;
+using YARG.Integration.FrontEnd;
 using YARG.Localization;
 using YARG.Menu.Navigation;
 using YARG.Player;
@@ -173,6 +174,12 @@ namespace YARG
 
         public void LoadScene(SceneIndex scene)
         {
+            // A front end (see YARG.Extensibility) that opened this scene gets control back instead of the menu
+            if (scene == SceneIndex.Menu && FrontEndSession.TryReturnToFrontEnd(CurrentScene))
+            {
+                return;
+            }
+
             Navigator.Instance.DisableMenuInputs = true;
 
             // The setlist lives only as long as a menu scene: every load of the menu starts it empty.
@@ -194,6 +201,25 @@ namespace YARG
             {
                 LoadSceneAdditive(scene);
             }
+        }
+
+        /// <summary>
+        /// Unloads the current scene without loading another one, leaving only the persistent scene.
+        /// Used by the extensibility hooks when a front end shows its own scenes.
+        /// </summary>
+        public void UnloadCurrentScene(Action onUnloaded)
+        {
+            if (CurrentScene == SceneIndex.Persistent)
+            {
+                onUnloaded?.Invoke();
+                return;
+            }
+
+            var asyncOp = SceneManager.UnloadSceneAsync((int) CurrentScene);
+            CurrentScene = SceneIndex.Persistent;
+            GameStateFetcher.SetSceneIndex(SceneIndex.Persistent);
+
+            asyncOp.completed += _ => onUnloaded?.Invoke();
         }
 
         // Due to the preprocessor, it doesn't know that an instance variable is being used
