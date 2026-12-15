@@ -1,4 +1,4 @@
 [submodule "Assets/Plugins/YARG.Core"]
 	path = YARG.Core
 	url = https://github.com/goncaloValentim/YARG.Core
-	branch = pcrg-bot-hit-chance
+	branch = master
